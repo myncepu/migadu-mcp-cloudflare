@@ -1,0 +1,12 @@
+node_modules/
+.wrangler/
+dist/
+.dev.vars*
+!.dev.vars.example
+.env*
+coverage/
+
+# Private deployment evidence and local OS files
+ACCEPTANCE-*.md
+.DS_Store
+*.log

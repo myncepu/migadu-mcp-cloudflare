@@ -1,0 +1,12 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "migadu-mcp",
+  "main": "src/index.ts",
+  // Match the workerd version pinned by Wrangler in package-lock.json.
+  "compatibility_date": "2026-11-29",
+  "compatibility_flags": ["nodejs_compat"],
+  "upload_source_maps": true,
+  "observability": { "enabled": true, "head_sampling_rate": 1 },
+  "secrets": { "required": ["MIGADU_EMAIL", "MIGADU_API_KEY", "MCP_AUTH_TOKEN"] },
+  "vars": { "ALLOWED_ORIGINS": "" }
+}

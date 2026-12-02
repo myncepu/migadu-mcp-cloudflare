@@ -1,0 +1,4 @@
+# Place actual values in .dev.vars (gitignored), or use wrangler secret put.
+MIGADU_EMAIL=account@example.com
+MIGADU_API_KEY=replace-with-migadu-api-key
+MCP_AUTH_TOKEN=replace-with-a-random-token-at-least-32-characters
