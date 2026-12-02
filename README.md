@@ -1,44 +1,46 @@
 # Migadu MCP for Cloudflare Workers
 
-将 [Michaelzag/migadu-mcp](https://github.com/Michaelzag/migadu-mcp) 的邮箱管理能力移植为 TypeScript / Cloudflare Workers 远程 MCP。无 Python、容器、数据库或 Durable Object 依赖。上游参考提交：`7b61cb83331003335337dbb40a96e821a33765c0`；保留原 MIT 许可，见 LICENSE。
+**English** | [简体中文](README.zh-CN.md)
 
-## 功能与验证状态
+A TypeScript / Cloudflare Workers port of the mailbox management capabilities in [Michaelzag/migadu-mcp](https://github.com/Michaelzag/migadu-mcp). No Python, containers, database, or Durable Objects required. Based on upstream commit `7b61cb83331003335337dbb40a96e821a33765c0`; the original MIT license is preserved in [LICENSE](LICENSE).
 
-- 35 个邮箱管理工具、1 个域名开通提示；`/mcp` 使用带 Bearer 认证的无状态 Streamable HTTP。
-- `/health` 只报告进程存活，不证明 Migadu 凭据有效。
-- 已验证 TypeScript、协议/API 映射测试和真实 workerd 运行时的出站请求；本地测试使用模拟响应和虚构凭据。
-- 已在私有部署中验证真实 API、临时邮箱创建/修改/删除、双向邮件投递，以及通过 Cloudflare MCP 门户调用。未逐一验证全部工具的写操作，自动回复和身份页脚字段仍需实测。
-- 此仓库仅提供自托管代码和配置示例。部署到自己的 Cloudflare 账户，并使用自己的 Migadu 凭据；仓库不包含共享服务、真实凭据或私人验收记录。
+## Features and verification status
 
-## 与 Python 上游的接口差异
+- 35 mailbox management tools and one domain onboarding prompt. `/mcp` uses stateless Streamable HTTP with Bearer authentication.
+- `/health` reports that the service is running; it does not validate Migadu credentials.
+- TypeScript checks, protocol/API mapping tests, and outbound requests in the actual workerd runtime have been verified. Local tests use mocked responses and fake credentials.
+- A private deployment has been tested against the real API, including temporary mailbox creation, updates, deletion, bidirectional email delivery, and tool calls through a Cloudflare MCP portal. Not every tool's write operations have been tested. Autoresponder and identity footer fields still need live verification.
+- This repository provides self-hosting code and configuration examples. Deploy it to your own Cloudflare account with your own Migadu credentials. It does not include a shared service, real credentials, or private acceptance records.
 
-这是 Workers 移植版，不是原 Python 包的即插即用替换。保留 35 个工具名称；参数改为显式 `domain` 和单个实体，例如 `local_part`、`mailbox`。不再使用隐式默认域名、`target` 地址解析或批量 `items`。更新字段集中于 `settings`，批量工作由 Agent 逐项调用并记录结果。
+## Differences from the Python upstream
 
-保留域名开通提示 `domain_onboarding`；不移植原包的资源 URI、其他两个提示或输出摘要器。返回超过 1 MiB 会明确报错，请改查具体实体。
+This is a Workers port, not a drop-in replacement for the original Python package. It retains the 35 tool names, but parameters use an explicit `domain` and a single resource, such as `local_part` or `mailbox`. Implicit default domains, `target` address parsing, and batch `items` are not supported. Update fields are grouped under `settings`; agents should process batches one resource at a time and record each result.
 
-| 类型 | 工具 |
+The `domain_onboarding` prompt is retained. The original resource URIs, two other prompts, and output summarizer are not ported. Responses larger than 1 MiB produce an explicit error; query a specific resource instead.
+
+| Category | Tools |
 | --- | --- |
-| 域名（8） | `list_domains`, `get_domain`, `create_domain`, `update_domain`, `get_domain_records`, `get_domain_diagnostics`, `activate_domain`, `get_domain_usage` |
-| 邮箱（7） | `list_mailboxes`, `get_mailbox`, `create_mailbox`, `update_mailbox`, `delete_mailbox`, `reset_mailbox_password`, `set_autoresponder` |
-| 别名（5） | `list_aliases`, `get_alias`, `create_alias`, `update_alias`, `delete_alias` |
-| 发信身份（5） | `list_identities`, `get_identity`, `create_identity`, `update_identity`, `delete_identity` |
-| 外部转发（5） | `list_forwardings`, `get_forwarding`, `create_forwarding`, `update_forwarding`, `delete_forwarding` |
-| 路由规则（5） | `list_rewrites`, `get_rewrite`, `create_rewrite`, `update_rewrite`, `delete_rewrite` |
+| Domains (8) | `list_domains`, `get_domain`, `create_domain`, `update_domain`, `get_domain_records`, `get_domain_diagnostics`, `activate_domain`, `get_domain_usage` |
+| Mailboxes (7) | `list_mailboxes`, `get_mailbox`, `create_mailbox`, `update_mailbox`, `delete_mailbox`, `reset_mailbox_password`, `set_autoresponder` |
+| Aliases (5) | `list_aliases`, `get_alias`, `create_alias`, `update_alias`, `delete_alias` |
+| Send-as identities (5) | `list_identities`, `get_identity`, `create_identity`, `update_identity`, `delete_identity` |
+| External forwarding (5) | `list_forwardings`, `get_forwarding`, `create_forwarding`, `update_forwarding`, `delete_forwarding` |
+| Routing rules (5) | `list_rewrites`, `get_rewrite`, `create_rewrite`, `update_rewrite`, `delete_rewrite` |
 
-API 方法和字段按 [Migadu 官方文档](https://www.migadu.com/api/)核对。自动回复和身份页脚字段来自社区项目，官方页面未完整列出，需真实账号验证后再启用这些工具。此服务不读取邮件正文，也不提供 SMTP 发信或 Cloudflare DNS 写入。
+API methods and fields were checked against the [official Migadu documentation](https://www.migadu.com/api/). Autoresponder and identity footer fields come from the community project and are not fully documented on the official page; verify them with a real account before enabling those features. This server does not read email messages, send email over SMTP, or write Cloudflare DNS records.
 
-## 本地使用
+## Local development
 
-需要 Node.js 22.12+。安装版本由 lockfile 固定。
+Requires Node.js 22.12 or later. Dependency versions are pinned in the lockfile.
 
 ```sh
 npm ci
 cp .dev.vars.example .dev.vars
-# 在本机编辑 .dev.vars，填入凭据；该文件已被 Git 忽略。
+# Edit .dev.vars locally to add your credentials. This file is ignored by Git.
 npm run dev
 ```
 
-本地入口为 `http://localhost:8787/mcp`。MCP 客户端须发送 `Authorization: Bearer <MCP_AUTH_TOKEN>`。请求参数遵循 tools/list 返回的 schema。服务端之间的调用通常没有 Origin；带 Origin 的请求仅接受同源或 `ALLOWED_ORIGINS` 中逗号分隔的精确来源，不开放通配 CORS。
+The local endpoint is `http://localhost:8787/mcp`. MCP clients must send `Authorization: Bearer <MCP_AUTH_TOKEN>`. Use the parameter schemas returned by `tools/list`. Server-to-server requests usually have no `Origin` header. Requests with an `Origin` must be same-origin or match an exact origin in the comma-separated `ALLOWED_ORIGINS` setting; wildcard CORS is not enabled.
 
 ```sh
 npm run types
@@ -47,19 +49,19 @@ npm test
 npm run build
 ```
 
-`build` 只执行 `wrangler deploy --dry-run`，不会发布。compatibility_date 固定为安装的 workerd 支持的 `2026-11-29`，不依赖本机时区当天日期。
+`build` only runs `wrangler deploy --dry-run`; it does not deploy. The compatibility date is pinned to `2026-11-29`, which the installed workerd version supports, rather than derived from the local date or timezone.
 
-## Cloudflare 部署
+## Deploy to Cloudflare
 
-部署前确认 `wrangler.jsonc` 中的 Worker 名称 `migadu-mcp` 没有与已有服务冲突，以及 Wrangler 选中了正确账户。
+Before deploying, check that the Worker name `migadu-mcp` in `wrangler.jsonc` does not conflict with an existing service and that Wrangler is using the intended account.
 
-只需要三个 Worker Secret：
+Configure these three Worker secrets:
 
-| Secret | 用途 |
+| Secret | Purpose |
 | --- | --- |
-| `MIGADU_EMAIL` | Migadu 管理账户的邮箱 |
-| `MIGADU_API_KEY` | 在 Migadu My Account → API Keys 创建的专用 API Key |
-| `MCP_AUTH_TOKEN` | 门户访问此 Worker 的独立随机令牌，至少 32 字符；不要复用 Migadu API Key |
+| `MIGADU_EMAIL` | Email address of the Migadu administrator account |
+| `MIGADU_API_KEY` | Dedicated API key created under Migadu My Account → API Keys |
+| `MCP_AUTH_TOKEN` | Separate random token used by the portal to access this Worker; at least 32 characters. Do not reuse the Migadu API key. |
 
 ```sh
 npx wrangler whoami
@@ -69,28 +71,28 @@ npx wrangler secret put MCP_AUTH_TOKEN
 npm run deploy
 ```
 
-按交互提示输入 Secret，不放在命令参数、Git 或聊天中。Worker 不保存邮箱密码；密码设置请求直接转交 Migadu，返回内容会遮盖密码和凭据。未配置凭据时 `/mcp` 返回 503；无效访问令牌返回 401。
+Enter secrets at the interactive prompts, not in command arguments, Git, or chat. The Worker does not store mailbox passwords. Password-setting requests are passed directly to Migadu, and passwords and credentials are redacted from responses. `/mcp` returns 503 when credentials are not configured and 401 for an invalid access token.
 
-部署完成后使用 Wrangler 输出的地址，例如 `https://migadu-mcp.<your-subdomain>.workers.dev/mcp`。需要 Bearer 认证；普通浏览器访问不是 MCP 调用。
+After deployment, use the URL printed by Wrangler, such as `https://migadu-mcp.<your-subdomain>.workers.dev/mcp`. Bearer authentication is required; opening the URL in a regular browser is not an MCP call.
 
-## 加入 Cloudflare MCP 门户
+## Connect to a Cloudflare MCP portal
 
-按 [Cloudflare MCP Portals 文档](https://developers.cloudflare.com/cloudflare-one/access-controls/ai-controls/mcp-portals/)操作：
+Follow the [Cloudflare MCP Portals documentation](https://developers.cloudflare.com/cloudflare-one/access-controls/ai-controls/mcp-portals/):
 
-1. 在 Zero Trust → Access controls → MCP Portals → MCP servers 新增上游，名称 Migadu、Server ID `migadu`，填写实际 Worker `/mcp` URL。
-2. 认证选 Bearer，值填 `MCP_AUTH_TOKEN`。若使用自定义标头，则填 `Authorization: Bearer <MCP_AUTH_TOKEN>`。Migadu API Key 只留在 Worker Secret 中。
-3. 沿用仅本人访问策略；将 Ready 的上游加入你的现有门户。无需新建门户或单独实现 OAuth，客户端继续通过门户原有登录。
-4. 在门户选择所需工具。令牌持有者可以直接调用 Worker 的全部工具；门户的工具过滤不等于 Worker 侧逐工具授权。此版本面向本人管理账号，不是多租户服务。
-5. 在客户端重新连接/刷新工具，调用 `list_domains`、`get_domain` 和 `get_domain_records` 做只读验收。随后用明确指定的测试域名和邮箱做写入验收。
+1. Under Zero Trust → Access controls → MCP Portals → MCP servers, add an upstream server named Migadu with server ID `migadu` and the actual Worker `/mcp` URL.
+2. Select Bearer authentication and enter `MCP_AUTH_TOKEN`. If using a custom header, set `Authorization: Bearer <MCP_AUTH_TOKEN>`. Keep the Migadu API key exclusively in Worker secrets.
+3. Retain an access policy restricted to yourself and add the Ready upstream server to your existing portal. There is no need to create another portal or implement OAuth separately; clients continue to use the portal's existing sign-in flow.
+4. Select the tools to expose through the portal. Anyone holding the Worker token can directly call all of its tools. Portal tool filtering is not per-tool authorization at the Worker. This version is intended for personal account administration, not multitenant hosting.
+5. Reconnect or refresh tools in your client, then call `list_domains`, `get_domain`, and `get_domain_records` for read-only verification. Test writes afterward using an explicitly designated test domain and mailbox.
 
-## Agent 设置域名邮箱的流程
+## Domain email setup workflow for agents
 
-1. 查询现有域名与 DNS，识别是否已有邮箱服务。
-2. `create_domain({"domain":"example.com"})`，默认使用外部 DNS。
-3. `get_domain_records({"domain":"example.com"})`。
-4. 通过已有 DNS 管理工具应用返回的验证记录、MX、SPF、DKIM 和 DMARC；需要单独的 DNS 写权限。已有 MX/SPF/DMARC 要先核对，不能盲目覆盖。
-5. `get_domain_diagnostics({"domain":"example.com"})`；DNS 生效后 `activate_domain({"domain":"example.com"})`。虽然 Migadu 激活接口用 GET，这里明确标为写操作。
-6. 创建邮箱。例如以下调用会发送密码设置邀请邮件，只有用户授权邀请时才执行：
+1. Inspect the domain and DNS to determine whether email hosting is already configured.
+2. Call `create_domain({"domain":"example.com"})`; external DNS is used by default.
+3. Call `get_domain_records({"domain":"example.com"})`.
+4. Apply the returned verification, MX, SPF, DKIM, and DMARC records through your DNS management tools. This requires separate DNS write permissions. Inspect existing MX/SPF/DMARC records before making changes; do not blindly overwrite them.
+5. Call `get_domain_diagnostics({"domain":"example.com"})`, then `activate_domain({"domain":"example.com"})` once DNS is ready. Although Migadu uses GET for activation, this tool is explicitly marked as a write operation.
+6. Create the mailbox. For example, the following call sends a password setup invitation email and should only be made when the user has authorized that invitation:
 
 ```json
 {
@@ -102,21 +104,21 @@ npm run deploy
 }
 ```
 
-7. 通过 `get_mailbox` 确认配置。实际收发需要另做邮件测试，不能仅凭域名激活就宣称收发成功。
+7. Verify the configuration with `get_mailbox`. Actual delivery requires a separate email test; domain activation alone does not prove that sending and receiving work.
 
-别名和 rewrite 目标必须在同一域名；外部目的地用 forwarding。创建 forwarding 可能发送确认邮件。
+Alias and rewrite destinations must be within the same domain. Use forwarding for external destinations. Creating a forwarding rule may send a confirmation email.
 
-## 错误和权限边界
+## Errors and access boundaries
 
-- 无自动重试。超时或 HTTP 500 可能发生在写入之后，先读取当前状态再决定是否重试。尤其不沿用上游将 DELETE 的 500 当作成功的处理。
-- API 请求限时 20 秒、MCP 请求体限 64 KiB、上游响应限 1 MiB；错误返回不含上游原始响应体。
-- 日志不打印请求体、密码或认证标头。工具响应标为 no-store，禁止搜索引擎索引。
-- 不支持删除整个域名，因为 Migadu 官方 API 不提供此操作。
-- Worker 调用按 Cloudflare 账户计费；Migadu 用量按已有套餐计算。请自行确认账户套餐和使用额度。
+- No automatic retries. A timeout or HTTP 500 can occur after a write has taken effect. Read the current state before deciding whether to retry. In particular, this port does not treat DELETE responses with HTTP 500 as success, unlike the upstream behavior.
+- API requests have a 20-second timeout. MCP request bodies are limited to 64 KiB and upstream responses to 1 MiB. Error messages do not include raw upstream response bodies.
+- Logs do not include request bodies, passwords, or authentication headers. Tool responses use `no-store` and prohibit search engine indexing.
+- Deleting an entire domain is not supported because the official Migadu API does not provide that operation.
+- Worker requests are billed to your Cloudflare account; Migadu usage counts toward your existing plan. Check your account plans and usage allowances.
 
-## 来源
+## Sources
 
-- [社区上游与 MIT 许可](https://github.com/Michaelzag/migadu-mcp/tree/7b61cb83331003335337dbb40a96e821a33765c0)
+- [Community upstream and MIT license](https://github.com/Michaelzag/migadu-mcp/tree/7b61cb83331003335337dbb40a96e821a33765c0)
 - [Migadu API](https://www.migadu.com/api/)
 - [MCP TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk)
-- [Workers 最佳实践](https://developers.cloudflare.com/workers/best-practices/)
+- [Workers best practices](https://developers.cloudflare.com/workers/best-practices/)
